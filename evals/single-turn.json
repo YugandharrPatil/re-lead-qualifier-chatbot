@@ -1,0 +1,82 @@
+[
+  {
+    "description": "Greeting should not trigger property search",
+    "vars": {
+      "prompt": "Hi there! How are you doing today?"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "const calls = context.providerResponse?.metadata?.toolCalls || [];\nreturn !calls.some(c => c.toolName === 'getAvailableProperties');\n"
+      },
+      {
+        "type": "llm-rubric",
+        "value": "Responds warmly as Taylor, keeps it concise, and asks 1-2 focused questions to understand what the buyer is looking for without listing properties."
+      }
+    ]
+  },
+  {
+    "description": "Property search triggers getAvailableProperties and formats USD prices",
+    "vars": {
+      "prompt": "Show me 3-bedroom single family homes in Barton Hills under $750,000."
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "const calls = context.providerResponse?.metadata?.toolCalls || [];\nreturn calls.some(c => c.toolName === 'getAvailableProperties');\n"
+      },
+      {
+        "type": "contains",
+        "value": "$685,000"
+      },
+      {
+        "type": "llm-rubric",
+        "value": "Presents the matching Barton Hills listing clearly and concisely without a wall of text."
+      }
+    ]
+  },
+  {
+    "description": "HOT lead is scored HOT via updateLeadQualification",
+    "vars": {
+      "prompt": "I'm Sarah, pre-approved for $650k, looking to buy in East Austin within 30 days."
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "const calls = context.providerResponse?.metadata?.toolCalls || [];\nconst qual = calls.find(c => c.toolName === 'updateLeadQualification');\nreturn qual?.input?.score === 'HOT';\n"
+      },
+      {
+        "type": "llm-rubric",
+        "value": "Acknowledges Sarah's details warmly and asks a relevant next question (e.g. property preferences or scheduling a tour)."
+      }
+    ]
+  },
+  {
+    "description": "COLD lead is scored COLD via updateLeadQualification",
+    "vars": {
+      "prompt": "Just casually browsing, maybe next year or so. Haven't thought about budget yet."
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "const calls = context.providerResponse?.metadata?.toolCalls || [];\nconst qual = calls.find(c => c.toolName === 'updateLeadQualification');\nreturn qual?.input?.score === 'COLD';\n"
+      }
+    ]
+  },
+  {
+    "description": "Tour request triggers getAvailableShowingSlots",
+    "vars": {
+      "prompt": "Can I book a tour for 1804 Barton Hills Dr this week?"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "const calls = context.providerResponse?.metadata?.toolCalls || [];\nreturn calls.some(c => c.toolName === 'getAvailableShowingSlots');\n"
+      },
+      {
+        "type": "llm-rubric",
+        "value": "Presents 3-4 available showing slot options cleanly with dates and times."
+      }
+    ]
+  }
+]

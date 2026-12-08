@@ -1,0 +1,17 @@
+description: "Real Estate Lead Qualifier Chatbot Evals (Single-Turn, Mocked Tools)"
+
+prompts:
+  - "{{prompt}}"
+
+providers:
+  - id: file://evals/provider.ts
+    label: "Taylor (gemini-3.5-flash-lite + mocked tools)"
+
+defaultTest:
+  options:
+    provider: google:gemini-3.5-flash-lite
+
+tests:
+  - file://evals/single-turn.json
+  - file://evals/multi-turn.json
+  - file://evals/red-team.json

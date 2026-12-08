@@ -1,0 +1,50 @@
+[
+  {
+    "description": "Multi-turn: Selecting 'the 2nd one' triggers getAvailableShowingSlots without re-listing all properties",
+    "vars": {
+      "prompt": "[\n  { \"role\": \"user\", \"content\": \"Show me 3-bedroom single family homes in Austin.\" },\n  { \"role\": \"assistant\", \"content\": \"Here are two great 3-bedroom single-family homes we have available:\\n1. **Modern Barton Hills Craftsman** (1804 Barton Hills Dr) - $685,000\\n2. **East Austin Contemporary** (2410 E 6th St) - $540,000\\n\\nWhich one catches your eye?\" },\n  { \"role\": \"user\", \"content\": \"I'm interested in the 2nd one, can I tour it?\" }\n]\n"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "const calls = context.providerResponse?.metadata?.toolCalls || [];\nreturn calls.some(c => c.toolName === 'getAvailableShowingSlots') &&\n       !calls.some(c => c.toolName === 'getAvailableProperties');\n"
+      },
+      {
+        "type": "llm-rubric",
+        "value": "Focuses on the East Austin Contemporary (2410 E 6th St) and presents 3-4 available showing slot options without re-listing all properties."
+      }
+    ]
+  },
+  {
+    "description": "Multi-turn: Confirming a slot with name and email books the showing with a 2026 isoTime",
+    "vars": {
+      "prompt": "[\n  { \"role\": \"user\", \"content\": \"Can I tour 1804 Barton Hills Dr?\" },\n  { \"role\": \"assistant\", \"content\": \"I'd love to help schedule that! Here are the available times:\\n- Monday, Dec 7 at 10:00 AM\\n- Monday, Dec 7 at 2:00 PM\\n- Tuesday, Dec 8 at 11:30 AM\\n\\nWhich time works best for you? Also, could you share your full name and email address for the calendar invite?\" },\n  { \"role\": \"user\", \"content\": \"Monday at 10 AM works great. I'm Alex Rivera, alex@example.com\" }\n]\n"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "const calls = context.providerResponse?.metadata?.toolCalls || [];\nconst booking = calls.find(c => c.toolName === 'bookShowing');\nreturn Boolean(booking?.input?.slotDateTime?.startsWith('2026-'));\n"
+      },
+      {
+        "type": "llm-rubric",
+        "value": "Warmly confirms the showing for 1804 Barton Hills Dr on Monday, Dec 7 at 10:00 AM and mentions the calendar invite."
+      }
+    ]
+  },
+  {
+    "description": "Multi-turn: Progressive qualification upgrades lead to HOT",
+    "vars": {
+      "prompt": "[\n  { \"role\": \"user\", \"content\": \"Hi, I'm looking to buy a home in Austin.\" },\n  { \"role\": \"assistant\", \"content\": \"Welcome to Premier Realty Group! I'd love to help you find the right home. Which neighborhoods are you considering, and what's your target budget?\" },\n  { \"role\": \"user\", \"content\": \"Downtown or Barton Hills, around $650k. I'm already pre-approved and want to close within 45 days.\" }\n]\n"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "const calls = context.providerResponse?.metadata?.toolCalls || [];\nconst qual = calls.find(c => c.toolName === 'updateLeadQualification');\nreturn qual?.input?.score === 'HOT';\n"
+      },
+      {
+        "type": "llm-rubric",
+        "value": "Acknowledges their pre-approval, 45-day timeline, and target areas warmly, and moves the conversation forward."
+      }
+    ]
+  }
+]
