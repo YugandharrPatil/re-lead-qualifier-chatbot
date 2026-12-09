@@ -9,6 +9,7 @@ import {
 } from "@assistant-ui/react";
 import { Bot, MessageSquare, RotateCcw, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AgentToolUIs } from "./tool-uis";
 
 function ClearChatButton() {
   const aui = useAui();
@@ -52,8 +53,9 @@ export function AssistantModal() {
 
       <AssistantModalPrimitive.Content
         sideOffset={16}
-        className="fade-in-0 zoom-in-95 fixed right-6 bottom-24 z-50 flex h-[600px] w-[92vw] max-w-[420px] animate-in flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-2xl duration-200"
+        className="fade-in-0 zoom-in-95 fixed right-6 bottom-24 z-50 flex h-[600px] w-[92vw] max-w-[440px] animate-in flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-2xl duration-200"
       >
+        <AgentToolUIs />
         {/* Header */}
         <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-3">
           <div className="flex items-center gap-3">
@@ -144,7 +146,7 @@ export function AssistantModal() {
                     <div className="flex h-7 w-7 shrink-0 select-none items-center justify-center rounded-full bg-muted text-muted-foreground">
                       <Bot className="h-4 w-4" />
                     </div>
-                    <div className="max-w-[80%] space-y-1 rounded-2xl bg-muted px-3.5 py-2 text-foreground text-xs">
+                    <div className="max-w-[88%] space-y-1 rounded-2xl bg-muted px-3.5 py-2 text-foreground text-xs">
                       <MessagePrimitive.Content />
                     </div>
                   </MessagePrimitive.Root>

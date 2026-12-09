@@ -3,16 +3,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const {
   clearConversationHistoryMock,
   ensureLeadMock,
+  getLeadTranscriptMock,
   handleTelegramWebhookMock,
 } = vi.hoisted(() => ({
   clearConversationHistoryMock: vi.fn(),
   ensureLeadMock: vi.fn(),
+  getLeadTranscriptMock: vi.fn(),
   handleTelegramWebhookMock: vi.fn(),
 }));
 
 vi.mock("@/server/conversation", () => ({
   clearConversationHistory: clearConversationHistoryMock,
   ensureLead: ensureLeadMock,
+}));
+
+vi.mock("@/server/dashboard", () => ({
+  getLeadTranscript: getLeadTranscriptMock,
 }));
 
 vi.mock("@/server/agent", () => ({
@@ -84,5 +90,21 @@ describe("Elysia API routes", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
     expect(handleTelegramWebhookMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("GET /api/dashboard/leads/:id/messages returns lead transcript", async () => {
+    getLeadTranscriptMock.mockResolvedValueOnce([
+      { id: "m1", role: "user", content: "Hi", createdAt: 1000 },
+    ]);
+
+    const res = await app.handle(
+      new Request("http://localhost/api/dashboard/leads/lead_abc/messages"),
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      messages: [{ id: "m1", role: "user", content: "Hi", createdAt: 1000 }],
+    });
+    expect(getLeadTranscriptMock).toHaveBeenCalledWith("lead_abc");
   });
 });

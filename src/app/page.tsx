@@ -2,12 +2,15 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  LayoutDashboard,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import Link from "next/link";
 import { AssistantModal } from "@/components/assistant-ui/assistant-modal";
 import { ChatRuntimeProvider } from "@/components/chat-runtime-provider";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 
 export default function Home() {
   return (
@@ -24,13 +27,22 @@ export default function Home() {
                 Premier Realty
               </span>
             </div>
-            <Badge
-              variant="outline"
-              className="gap-1.5 px-3 py-1 font-normal text-xs"
-            >
-              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-              AI Agent Active
-            </Badge>
+            <div className="flex items-center gap-3">
+              <Badge
+                variant="outline"
+                className="gap-1.5 px-3 py-1 font-normal text-xs"
+              >
+                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+                AI Agent Active
+              </Badge>
+              <Link
+                href="/dashboard"
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                <LayoutDashboard className="mr-1.5 h-3.5 w-3.5" />
+                Dashboard
+              </Link>
+            </div>
           </div>
         </header>
 

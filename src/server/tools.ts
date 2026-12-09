@@ -241,9 +241,7 @@ export function createAssistantTools(
         propertyAddress: z.string().optional().describe("Address of interest"),
       }),
       execute: async ({ propertyAddress }) => {
-        const realSlots = isMock
-          ? MOCK_SLOTS
-          : await getCalAvailableSlots(5);
+        const realSlots = isMock ? MOCK_SLOTS : await getCalAvailableSlots(5);
         // Take up to 6 recommended upcoming slots to keep response clean
         const slotSuggestions = realSlots.slice(0, 6);
 
@@ -270,8 +268,13 @@ export function createAssistantTools(
           .describe(
             "Chosen ISO 8601 UTC timestamp or human datetime of the tour",
           ),
-        buyerName: z.string().optional().describe("Buyer's name"),
-        buyerEmail: z.string().optional().describe("Buyer's email"),
+        buyerName: z.string().optional().describe("Buyer's full name"),
+        buyerEmail: z
+          .string()
+          .email()
+          .describe(
+            "Buyer's valid email address (must be provided by the buyer before calling bookShowing)",
+          ),
         buyerPhone: z.string().optional().describe("Buyer's phone number"),
         notes: z
           .string()
@@ -287,6 +290,13 @@ export function createAssistantTools(
         notes,
       }) => {
         if (isMock) {
+          if (!buyerEmail?.trim()) {
+            return {
+              success: false,
+              error:
+                "A valid buyer email address is required before booking. Ask the buyer for their email address first.",
+            };
+          }
           return {
             success: true,
             showingId: "showing_mock_123",
@@ -305,8 +315,16 @@ export function createAssistantTools(
           .get();
 
         const name = buyerName || currentLead?.name || "Prospective Buyer";
-        const email = buyerEmail || currentLead?.email || "buyer@example.com";
+        const email = (buyerEmail || currentLead?.email || "").trim();
         const phone = buyerPhone || currentLead?.phone || undefined;
+
+        if (!email) {
+          return {
+            success: false,
+            error:
+              "A valid buyer email address is required before booking. Ask the buyer for their email address first.",
+          };
+        }
 
         // Attempt live Cal.com booking if slot is valid ISO or date
         let calBookingId: string | number | undefined;
@@ -335,7 +353,23 @@ export function createAssistantTools(
           });
           calBookingId = calResult?.data?.id;
         } catch (calErr) {
-          console.warn("Could not create Cal.com booking:", calErr);
+          const message =
+            calErr instanceof Error ? calErr.message : String(calErr);
+          console.warn("Could not create Cal.com booking:", message);
+
+          if (message.includes("email_domain_cannot_receive_mail")) {
+            return {
+              success: false,
+              error:
+                "That email address cannot receive mail. Ask the buyer for a valid email address before booking.",
+            };
+          }
+
+          return {
+            success: false,
+            error:
+              "Could not create the calendar booking on Cal.com. Do not confirm the booking; ask the buyer to verify their details or pick another slot.",
+          };
         }
 
         await db.insert(showings).values({
@@ -353,7 +387,12 @@ export function createAssistantTools(
 
         await db
           .update(leads)
-          .set({ status: "booked", updatedAt: Date.now() })
+          .set({
+            status: "booked",
+            name: buyerName || currentLead?.name || "Prospective Buyer",
+            email,
+            updatedAt: Date.now(),
+          })
           .where(eq(leads.id, leadId));
 
         notifyAgentOnTelegram(

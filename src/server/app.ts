@@ -4,6 +4,7 @@ import { Elysia } from "elysia";
 import { z } from "zod";
 import { getAgentConfig } from "./agent";
 import { clearConversationHistory, ensureLead } from "./conversation";
+import { getLeadTranscript } from "./dashboard";
 import { handleTelegramWebhook } from "./telegram";
 
 export const app = new Elysia({ prefix: "/api" })
@@ -57,6 +58,11 @@ export const app = new Elysia({ prefix: "/api" })
       }),
     },
   )
+
+  .get("/dashboard/leads/:id/messages", async ({ params }) => {
+    const transcript = await getLeadTranscript(params.id);
+    return { messages: transcript };
+  })
 
   .post("/telegram/webhook", async ({ request }) => {
     return handleTelegramWebhook(request);
